@@ -1,0 +1,506 @@
+[
+  {
+    "id": "posewear-full-single-p015",
+    "sourceId": "full_single_P015",
+    "poseCode": "P015",
+    "name": "站姿·对立式手叉腰",
+    "line": "全身·标准",
+    "poseCategory": "站姿",
+    "promptZh": "站姿·对立式手叉腰，全身·标准，站姿姿势",
+    "promptEn": "standing contrapposto, hand on hip, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P015_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P015_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P015_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P015_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P015_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p018",
+    "sourceId": "full_single_P018",
+    "poseCode": "P018",
+    "name": "站姿·双手叉腰",
+    "line": "全身·标准",
+    "poseCategory": "站姿",
+    "promptZh": "站姿·双手叉腰，全身·标准，站姿姿势",
+    "promptEn": "standing, hands on hips, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P018_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P018_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P018_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P018_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P018_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p022",
+    "sourceId": "full_single_P022",
+    "poseCode": "P022",
+    "name": "站姿·手背后挺胸",
+    "line": "全身·标准",
+    "poseCategory": "站姿",
+    "promptZh": "站姿·手背后挺胸，全身·标准，站姿姿势",
+    "promptEn": "standing, arms behind back, chest out, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P022_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P022_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P022_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P022_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P022_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p017",
+    "sourceId": "full_single_P017",
+    "poseCode": "P017",
+    "name": "站姿·越肩回眸",
+    "line": "全身·标准",
+    "poseCategory": "站姿",
+    "promptZh": "站姿·越肩回眸，全身·标准，站姿姿势",
+    "promptEn": "standing, looking back over shoulder, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P017_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P017_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P017_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P017_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P017_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p021",
+    "sourceId": "full_single_P021",
+    "poseCode": "P021",
+    "name": "站姿·手放颈间与大腿",
+    "line": "全身·标准",
+    "poseCategory": "站姿",
+    "promptZh": "站姿·手放颈间与大腿，全身·标准，站姿姿势",
+    "promptEn": "standing, hands on neck and thigh, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P021_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P021_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P021_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P021_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P021_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p025",
+    "sourceId": "full_single_P025",
+    "poseCode": "P025",
+    "name": "站姿·开腿双手叉腰",
+    "line": "全身·标准",
+    "poseCategory": "站姿",
+    "promptZh": "站姿·开腿双手叉腰，全身·标准，站姿姿势",
+    "promptEn": "standing legs apart, hands on hips, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P025_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P025_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P025_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P025_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P025_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p026",
+    "sourceId": "full_single_P026",
+    "poseCode": "P026",
+    "name": "站姿·举一臂顶胯",
+    "line": "全身·标准",
+    "poseCategory": "站姿",
+    "promptZh": "站姿·举一臂顶胯，全身·标准，站姿姿势",
+    "promptEn": "standing, one arm raised, hip pushed out, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P026_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P026_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P026_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P026_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P026_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p001",
+    "sourceId": "full_single_P001",
+    "poseCode": "P001",
+    "name": "后仰坐·单膝立起",
+    "line": "全身·标准",
+    "poseCategory": "坐姿",
+    "promptZh": "后仰坐·单膝立起，全身·标准，坐姿姿势",
+    "promptEn": "sitting leaning back, one knee raised, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P001_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P001_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P001_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P001_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P001_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p006",
+    "sourceId": "full_single_P006",
+    "poseCode": "P006",
+    "name": "斜伸双腿手叉腰",
+    "line": "全身·标准",
+    "poseCategory": "坐姿",
+    "promptZh": "斜伸双腿手叉腰，全身·标准，坐姿姿势",
+    "promptEn": "legs extended diagonally, hand on hip, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P006_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P006_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P006_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P006_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P006_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p061",
+    "sourceId": "full_single_P061",
+    "poseCode": "P061",
+    "name": "蹲姿·手放膝上",
+    "line": "全身·标准",
+    "poseCategory": "蹲姿",
+    "promptZh": "蹲姿·手放膝上，全身·标准，蹲姿姿势",
+    "promptEn": "squatting, hands on knees, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P061_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P061_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P061_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P061_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P061_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-full-single-p066",
+    "sourceId": "full_single_P066",
+    "poseCode": "P066",
+    "name": "蹲姿·回头",
+    "line": "全身·标准",
+    "poseCategory": "蹲姿",
+    "promptZh": "蹲姿·回头，全身·标准，蹲姿姿势",
+    "promptEn": "squatting, looking back over shoulder, full body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "full_single_P066_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "full_single_P066_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "full_single_P066_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "full_single_P066_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "full_single_P066_low.webp"
+      }
+    ]
+  },
+  {
+    "id": "posewear-upper80v2-p019",
+    "sourceId": "upper80v2_P019",
+    "poseCode": "P019",
+    "name": "将头发别到耳后",
+    "line": "上半身",
+    "poseCategory": "半身",
+    "promptZh": "将头发别到耳后，上半身，可爱姿势",
+    "promptEn": "tucking hair behind ear, upper body, solo",
+    "angles": [
+      {
+        "key": "front",
+        "labelZh": "正面",
+        "labelEn": "front view",
+        "file": "upper80v2_P019_front.webp"
+      },
+      {
+        "key": "diag",
+        "labelZh": "斜侧",
+        "labelEn": "three-quarter view",
+        "file": "upper80v2_P019_diag.webp"
+      },
+      {
+        "key": "side",
+        "labelZh": "侧面",
+        "labelEn": "side view",
+        "file": "upper80v2_P019_side.webp"
+      },
+      {
+        "key": "high",
+        "labelZh": "俯拍",
+        "labelEn": "high angle, from above",
+        "file": "upper80v2_P019_high.webp"
+      },
+      {
+        "key": "low",
+        "labelZh": "仰拍",
+        "labelEn": "low angle, from below",
+        "file": "upper80v2_P019_low.webp"
+      }
+    ]
+  }
+]
