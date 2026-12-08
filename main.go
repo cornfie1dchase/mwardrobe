@@ -13,6 +13,7 @@ import (
 	"mwardrobe/internal/ai"
 	"mwardrobe/internal/service"
 	"mwardrobe/internal/store"
+	"mwardrobe/modules/visioncut"
 )
 
 func main() {
@@ -29,11 +30,21 @@ func main() {
 	engine := ai.NewEngine(httpClient)
 	picker := service.MyGoImagePicker{}
 
-	wardrobeSvc := &service.WardrobeService{Picker: picker}
+	var cutout service.CutoutProvider
+	if os.Getenv("MYGO_GENERATE") == "" {
+		if vc, err := visioncut.NewCutout(); err == nil {
+			cutout = vc
+		}
+	}
+	taobaoBridge := &service.MyGoTaobaoBridge{}
+
+	wardrobeSvc := &service.WardrobeService{Picker: picker, Engine: engine, Cutout: cutout}
 	profileSvc := &service.ProfileService{Picker: picker}
 	outfitSvc := &service.OutfitService{Engine: engine}
+	importSvc := &service.ImportService{Client: httpClient, Cutout: cutout, Taobao: taobaoBridge}
 	settingsSvc := &service.SettingsService{
 		Engine:  engine,
+		Cutout:  cutout,
 		AppName: mygo.App.Name(),
 		Version: mygo.App.Version(),
 	}
@@ -47,6 +58,7 @@ func main() {
 	mygo.Bind(wardrobeSvc)
 	mygo.Bind(profileSvc)
 	mygo.Bind(outfitSvc)
+	mygo.Bind(importSvc)
 	mygo.Bind(settingsSvc)
 
 	var mainWin *mygo.Window
@@ -106,9 +118,11 @@ func main() {
 		secrets := service.NewMyGoSecretStore(dataDir)
 
 		wardrobeSvc.Store = st
+		wardrobeSvc.Secrets = secrets
 		profileSvc.Store = st
 		outfitSvc.Store = st
 		outfitSvc.Secrets = secrets
+		importSvc.Store = st
 		settingsSvc.Store = st
 		settingsSvc.Secrets = secrets
 

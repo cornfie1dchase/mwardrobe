@@ -1,11 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { wardrobeApi, type GarmentItem } from "../lib/bridge";
 import { CATEGORY_MAP, GARMENT_CATEGORIES, SEASONS } from "../lib/constants";
-import { IconEdit, IconHeart, IconPin, IconPlus, IconSearch, IconSparkle, IconTrash } from "../components/Icons";
+import { IconEdit, IconHeart, IconPin, IconPlus, IconSearch, IconSparkle, IconTrash, IconUpload } from "../components/Icons";
 import { UploadModal } from "../components/UploadModal";
+import { QuickImportModal } from "../components/QuickImportModal";
 
 interface WardrobePageProps {
   items: GarmentItem[];
+  aiReady: boolean;
+  cutoutReady: boolean;
   onRefresh: () => Promise<void>;
   onStartStudioWithItem: (itemId: string) => void;
   onNotify: (msg: string) => void;
@@ -13,6 +16,8 @@ interface WardrobePageProps {
 
 export const WardrobePage: React.FC<WardrobePageProps> = ({
   items,
+  aiReady,
+  cutoutReady,
   onRefresh,
   onStartStudioWithItem,
   onNotify,
@@ -22,8 +27,28 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [quickImportOpen, setQuickImportOpen] = useState(false);
+  const [pastedFile, setPastedFile] = useState<File | null>(null);
   const [editingItem, setEditingItem] = useState<GarmentItem | null>(null);
   const [busyDemo, setBusyDemo] = useState(false);
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (modalOpen || quickImportOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const file = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+      if (file) {
+        e.preventDefault();
+        setEditingItem(null);
+        setPastedFile(file);
+        setModalOpen(true);
+        onNotify("已捕获剪贴板图片，正在打开单品入库弹窗");
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [modalOpen, quickImportOpen, onNotify]);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: items.length };
@@ -185,9 +210,18 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
           )}
           <button
             type="button"
+            className="btn"
+            onClick={() => setQuickImportOpen(true)}
+          >
+            <IconUpload size={14} />
+            快捷导入 (淘宝/批量)
+          </button>
+          <button
+            type="button"
             className="btn btn-primary"
             onClick={() => {
               setEditingItem(null);
+              setPastedFile(null);
               setModalOpen(true);
             }}
           >
@@ -325,11 +359,29 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
         open={modalOpen}
         editingItem={editingItem}
         defaultCategory={category}
-        onClose={() => setModalOpen(false)}
+        initialFile={pastedFile}
+        aiReady={aiReady}
+        cutoutReady={cutoutReady}
+        onClose={() => {
+          setModalOpen(false);
+          setPastedFile(null);
+        }}
         onSaved={async (saved) => {
           await onRefresh();
           onNotify(editingItem ? `已更新「${saved.name}」` : `已收录「${saved.name}」到衣橱`);
         }}
+      />
+
+      <QuickImportModal
+        open={quickImportOpen}
+        aiReady={aiReady}
+        cutoutReady={cutoutReady}
+        onClose={() => setQuickImportOpen(false)}
+        onImported={async (count) => {
+          await onRefresh();
+          onNotify(`已成功批量导入 ${count} 件单品到你的私人衣橱`);
+        }}
+        onNotify={onNotify}
       />
     </div>
   );

@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   settingsApi,
   type AIConfig,
+  type AIModelOption,
   type AppStatus,
   type ConnectionTestResult,
+  type DiscoveredAIProvider,
 } from "../lib/bridge";
 import { AI_PROVIDER_PRESETS } from "../lib/constants";
-import { IconCheck, IconSparkle } from "../components/Icons";
+import { IconCheck, IconRefresh, IconSparkle } from "../components/Icons";
 
 interface SettingsPageProps {
   aiConfig: AIConfig;
@@ -38,6 +40,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
 
+  // Quick discovery & model selector state
+  const [discovering, setDiscovering] = useState(false);
+  const [discovered, setDiscovered] = useState<DiscoveredAIProvider[]>([]);
+  const [modelOptions, setModelOptions] = useState<AIModelOption[]>([]);
+  const [fetchingModels, setFetchingModels] = useState(false);
+  const [smartPasteOpen, setSmartPasteOpen] = useState(false);
+  const [smartPasteText, setSmartPasteText] = useState("");
+
   useEffect(() => {
     setEnabled(aiConfig.enabled);
     setProviderName(aiConfig.providerName);
@@ -49,6 +59,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setClearKey(false);
   }, [aiConfig]);
 
+  const runDiscovery = useCallback(async (silent = true) => {
+    setDiscovering(true);
+    try {
+      const list = await settingsApi.discoverLocalAI();
+      setDiscovered(list ?? []);
+      if (!silent) {
+        onNotify(list && list.length > 0 ? `扫描完成，发现 ${list.length} 个本机可用 AI 来源` : "未检测到运行中的 Magpie / Ollama / LM Studio 或环境变量");
+      }
+    } catch (err) {
+      if (!silent) {
+        onNotify(err instanceof Error ? err.message : "扫描本机 AI 失败");
+      }
+    } finally {
+      setDiscovering(false);
+    }
+  }, [onNotify]);
+
+  useEffect(() => {
+    void runDiscovery(true);
+  }, [runDiscovery]);
+
   const applyPreset = (p: (typeof AI_PROVIDER_PRESETS)[number]) => {
     setEnabled(true);
     setProviderName(p.name);
@@ -56,6 +87,115 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setModel(p.model);
     setUseVision(p.useVision);
     setTestResult(null);
+  };
+
+  const applyDiscovered = async (p: DiscoveredAIProvider) => {
+    setTestResult(null);
+    if (p.kind === "env" && p.envVar) {
+      setSaving(true);
+      try {
+        await settingsApi.applyEnvProvider(
+          p.envVar,
+          p.name,
+          p.endpoint,
+          p.recommendedModel || "gpt-4o-mini",
+          p.useVision,
+        );
+        await onRefresh();
+        onNotify(`已从环境变量 ${p.envVar} 一键导入并保存至系统钥匙串`);
+      } catch (err) {
+        onNotify(err instanceof Error ? err.message : "导入环境变量失败");
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    const chosenModel = p.recommendedModel || p.models?.[0]?.id || model;
+    setEnabled(true);
+    setProviderName(p.name);
+    setEndpoint(p.endpoint);
+    setModel(chosenModel);
+    setUseVision(p.useVision);
+    setApiKey("");
+    setClearKey(false);
+    if (p.models && p.models.length > 0) {
+      setModelOptions(p.models);
+    }
+
+    setSaving(true);
+    try {
+      await settingsApi.saveAIConfig({
+        enabled: true,
+        providerName: p.name,
+        endpoint: p.endpoint,
+        model: chosenModel,
+        useVision: p.useVision,
+        temperature,
+      });
+      await onRefresh();
+      onNotify(`已一键接入 ${p.name}（${chosenModel}），可直接开始 AI 搭配与识图`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : "保存快捷配置失败");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFetchModels = async () => {
+    if (!endpoint.trim()) {
+      onNotify("请先填写 API Base Endpoint");
+      return;
+    }
+    setFetchingModels(true);
+    try {
+      const list = await settingsApi.fetchAIModels(endpoint.trim(), apiKey.trim());
+      setModelOptions(list ?? []);
+      if (list && list.length > 0) {
+        onNotify(`已拉取 ${list.length} 个可用模型`);
+      } else {
+        onNotify("该端点返回了空的模型列表");
+      }
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : "拉取模型列表失败");
+    } finally {
+      setFetchingModels(false);
+    }
+  };
+
+  const handleSmartPasteApply = () => {
+    const text = smartPasteText.trim();
+    if (!text) return;
+
+    const urlMatch = text.match(/https?:\/\/[^\s"'`<>]+/i);
+    const keyMatch =
+      text.match(/(?:API_KEY|OPENAI_API_KEY|DASHSCOPE_API_KEY|DEEPSEEK_API_KEY|TOKEN)\s*[:=]\s*["']?([^\s"'`]+)["']?/i) ||
+      text.match(/\b(sk-[A-Za-z0-9._-]{12,})\b/);
+    const modelMatch = text.match(/(?:MODEL|OPENAI_MODEL|AI_MODEL)\s*[:=]\s*["']?([^\s"'`]+)["']?/i);
+
+    let applied = 0;
+    if (urlMatch?.[0]) {
+      setEndpoint(urlMatch[0].replace(/\/chat\/completions\/?$/i, ""));
+      applied++;
+    }
+    if (keyMatch?.[1]) {
+      setApiKey(keyMatch[1]);
+      setClearKey(false);
+      applied++;
+    }
+    if (modelMatch?.[1]) {
+      setModel(modelMatch[1]);
+      applied++;
+    }
+
+    if (applied === 0) {
+      onNotify("未识别到有效的 Endpoint / API Key / Model 字段");
+      return;
+    }
+    setEnabled(true);
+    setSmartPasteOpen(false);
+    setSmartPasteText("");
+    onNotify(`已自动解析填充 ${applied} 项配置，请点击「保存 AI 配置」生效`);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -127,6 +267,102 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div className="page-container">
+      {/* Local AI Discovery Banner Panel */}
+      <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="panel-header" style={{ marginBottom: 0 }}>
+          <div>
+            <h2 className="panel-title">本机 AI 快捷接入（Magpie / Ollama / 环境变量）</h2>
+            <p className="panel-subtitle">
+              自动探测本机运行中的 Magpie 网关、Ollama、LM Studio 及系统环境变量，零配置一键启用
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setSmartPasteOpen((v) => !v)}
+            >
+              智能粘贴 .env
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={discovering}
+              onClick={() => void runDiscovery(false)}
+            >
+              <IconRefresh size={13} />
+              {discovering ? "扫描中..." : "重新扫描"}
+            </button>
+          </div>
+        </div>
+
+        {smartPasteOpen && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: "var(--radius-md)", background: "var(--surface-subtle)", border: "1px solid var(--border)" }}>
+            <textarea
+              className="textarea mono"
+              style={{ minHeight: 74, fontSize: 12 }}
+              placeholder={"直接粘贴包含 Endpoint / API Key / Model 的配置片段，例如：\nOPENAI_BASE_URL=https://api.openai.com/v1\nOPENAI_API_KEY=sk-...\nMODEL=gpt-4o-mini"}
+              value={smartPasteText}
+              onChange={(e) => setSmartPasteText(e.target.value)}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="btn btn-sm" onClick={() => setSmartPasteOpen(false)}>
+                取消
+              </button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={handleSmartPasteApply}>
+                识别并填充表单
+              </button>
+            </div>
+          </div>
+        )}
+
+        {discovered.length === 0 ? (
+          <div style={{ fontSize: 12.5, color: "var(--ink-muted)", padding: "6px 2px" }}>
+            {discovering
+              ? "正在探测本机 Magpie / Ollama / LM Studio 与环境变量..."
+              : "暂未检测到运行中的本机 AI 网关。若已安装 Magpie 或 Ollama，启动后点「重新扫描」即可一键接入。"}
+          </div>
+        ) : (
+          <div className="discovery-grid">
+            {discovered.map((p) => {
+              const isCurrent = enabled && endpoint.replace(/\/$/, "") === p.endpoint.replace(/\/$/, "");
+              return (
+                <div key={p.id} className={`discovery-card${isCurrent ? " active" : ""}`}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: 13.5 }}>{p.name}</strong>
+                        {p.kind === "magpie" && <span className="tag tag-sage">推荐 · 免 Key</span>}
+                        {p.useVision && <span className="tag">支持识图</span>}
+                        {isCurrent && <span className="tag tag-amber">当前使用</span>}
+                      </div>
+                      <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--ink-muted)" }}>
+                        {p.description}
+                      </p>
+                      <div className="mono" style={{ marginTop: 6, fontSize: 11, color: "var(--ink-secondary)" }}>
+                        {p.endpoint}
+                        {p.recommendedModel ? ` · ${p.recommendedModel}` : ""}
+                        {p.keyMasked ? ` · ${p.keyMasked}` : ""}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={isCurrent ? "btn btn-sm" : "btn btn-primary btn-sm"}
+                      disabled={saving}
+                      onClick={() => void applyDiscovered(p)}
+                      style={{ flexShrink: 0 }}
+                    >
+                      <IconSparkle size={13} />
+                      {isCurrent ? "重新应用" : "一键接入"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <div className="profile-layout">
         <form className="panel" onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="panel-header" style={{ marginBottom: 0 }}>
@@ -175,9 +411,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               />
             </div>
             <div className="field">
-              <label className="field-label" htmlFor="ai-model">
-                模型 ID
-              </label>
+              <div className="field-label">
+                <label htmlFor="ai-model">模型 ID</label>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ height: 22, padding: "0 6px", fontSize: 11.5 }}
+                  disabled={fetchingModels}
+                  onClick={() => void handleFetchModels()}
+                >
+                  <IconRefresh size={11} />
+                  {fetchingModels ? "拉取中..." : "拉取模型列表"}
+                </button>
+              </div>
               <input
                 id="ai-model"
                 className="input mono"
@@ -187,6 +433,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               />
             </div>
           </div>
+
+          {modelOptions.length > 0 && (
+            <div className="field">
+              <label className="field-label" htmlFor="ai-model-select">
+                <span>从当前端点选择模型（共 {modelOptions.length} 个，带 ★ 为支持 Vision 识图）</span>
+              </label>
+              <select
+                id="ai-model-select"
+                className="select mono"
+                value={modelOptions.some((m) => m.id === model) ? model : ""}
+                onChange={(e) => {
+                  const chosen = modelOptions.find((m) => m.id === e.target.value);
+                  if (chosen) {
+                    setModel(chosen.id);
+                    setUseVision(chosen.supportsVision);
+                  }
+                }}
+              >
+                <option value="">-- 选择可用模型 --</option>
+                {modelOptions.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.supportsVision ? "★ [识图] " : "   "}
+                    {m.label} ({m.id})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="field">
             <label className="field-label" htmlFor="ai-endpoint">
@@ -218,7 +492,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   setApiKey(e.target.value);
                   setClearKey(false);
                 }}
-                placeholder={aiConfig.hasApiKey ? "留空则继续使用已保存的密钥" : "输入 sk-...（本地 Ollama 可留空）"}
+                placeholder={aiConfig.hasApiKey ? "留空则继续使用已保存的密钥" : "输入 sk-...（本地 Magpie / Ollama 可留空）"}
               />
               {aiConfig.hasApiKey && (
                 <button
@@ -324,6 +598,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   <span className="mono">
                     {status.platform} / {status.arch} · MyGo v{status.version}
                   </span>
+                </div>
+                <div className="status-row">
+                  <span>原生离线抠图 (Vision)</span>
+                  <span className="mono">{status.cutoutReady ? "已就绪" : "当前环境不可用"}</span>
                 </div>
                 <div className="status-row">
                   <span>衣橱单品数</span>

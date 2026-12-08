@@ -135,8 +135,10 @@ export const IconMonitor: React.FC<IconProps> = ({ size = 14 }) => (
 );
 
 export const IconBrandMark: React.FC<IconProps> = ({ size = 15 }) => (
-  <svg {...base(size)} strokeWidth={2}>
-    <path d="M12 6.5a1.8 1.8 0 1 0-1.8-1.8c0 1 1.8 1.5 1.8 2.6v1.2" />
-    <path d="M12 8.5 4.2 14.5a1.2 1.2 0 0 0 .7 2.2h14.2a1.2 1.2 0 0 0 .7-2.2L12 8.5Z" />
+  <svg {...base(size)} strokeWidth={1.9}>
+    <path d="M12 6.2a1.7 1.7 0 1 0-1.7-1.7c0 .9 1.7 1.4 1.7 2.4v1" />
+    <path d="M6.4 14.2H4.6a1.1 1.1 0 0 1-.6-2l8-4.4 8 4.4a1.1 1.1 0 0 1-.6 2h-1.8" />
+    <path d="M8.4 18.5v-5.2L12 16.4l3.6-3.1v5.2" />
+    <path d="M18.6 3.2v2.4M17.4 4.4h2.4" strokeWidth={1.6} />
   </svg>
 );

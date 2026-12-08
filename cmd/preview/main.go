@@ -28,11 +28,13 @@ func main() {
 		log.Fatalf("open store: %v", err)
 	}
 	secrets := service.NewMemorySecretStore()
-	engine := ai.NewEngine(&http.Client{Timeout: 60 * time.Second})
+	httpClient := &http.Client{Timeout: 60 * time.Second}
+	engine := ai.NewEngine(httpClient)
 
-	wardrobe := &service.WardrobeService{Store: st}
+	wardrobe := &service.WardrobeService{Store: st, Engine: engine, Secrets: secrets}
 	profile := &service.ProfileService{Store: st}
 	outfit := &service.OutfitService{Store: st, Engine: engine, Secrets: secrets}
+	imp := &service.ImportService{Store: st, Client: httpClient}
 	settings := &service.SettingsService{Store: st, Engine: engine, Secrets: secrets, AppName: "MWardrobe (Preview)", Version: "0.1.0"}
 
 	mux := http.NewServeMux()
@@ -53,7 +55,7 @@ func main() {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		res, err := dispatch(r.Context(), req.Method, req.Args, wardrobe, profile, outfit, settings)
+		res, err := dispatch(r.Context(), req.Method, req.Args, wardrobe, profile, outfit, imp, settings)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
@@ -86,6 +88,7 @@ func dispatch(
 	w *service.WardrobeService,
 	p *service.ProfileService,
 	o *service.OutfitService,
+	imp *service.ImportService,
 	s *service.SettingsService,
 ) (any, error) {
 	switch method {
@@ -136,6 +139,22 @@ func dispatch(
 		return w.LoadDemoWardrobe()
 	case "WardrobeService.ClearDemoWardrobe":
 		return nil, w.ClearDemoWardrobe()
+	case "WardrobeService.CutoutImage":
+		path, err := decodeArg[string](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		return w.CutoutImage(path)
+	case "WardrobeService.AnalyzeImage":
+		path, err := decodeArg[string](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		hint, err := decodeArg[string](args, 1)
+		if err != nil {
+			return nil, err
+		}
+		return w.AnalyzeImage(ctx, path, hint)
 
 	case "ProfileService.GetProfile":
 		return p.GetProfile(), nil
@@ -211,6 +230,56 @@ func dispatch(
 		return s.GetAppStatus(), nil
 	case "SettingsService.ExportBackupJSON":
 		return s.ExportBackupJSON()
+	case "SettingsService.DiscoverLocalAI":
+		return s.DiscoverLocalAI(ctx), nil
+	case "SettingsService.FetchAIModels":
+		ep, err := decodeArg[string](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		key, err := decodeArg[string](args, 1)
+		if err != nil {
+			return nil, err
+		}
+		return s.FetchAIModels(ctx, ep, key)
+	case "SettingsService.ApplyEnvProvider":
+		envVar, _ := decodeArg[string](args, 0)
+		name, _ := decodeArg[string](args, 1)
+		ep, _ := decodeArg[string](args, 2)
+		mod, _ := decodeArg[string](args, 3)
+		vis, _ := decodeArg[bool](args, 4)
+		return s.ApplyEnvProvider(envVar, name, ep, mod, vis)
+
+	case "ImportService.GetTaobaoBookmarklet":
+		return imp.GetTaobaoBookmarklet(), nil
+	case "ImportService.OpenTaobaoWindow":
+		return imp.OpenTaobaoWindow(ctx)
+	case "ImportService.CloseTaobaoWindow":
+		return imp.CloseTaobaoWindow(), nil
+	case "ImportService.GetTaobaoWindowState":
+		return imp.GetTaobaoWindowState(), nil
+	case "ImportService.ExtractTaobaoWindowOrders":
+		apparelOnly, _ := decodeArg[bool](args, 0)
+		return imp.ExtractTaobaoWindowOrders(ctx, apparelOnly)
+	case "ImportService.ParseOrdersJSON":
+		raw, err := decodeArg[string](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		apparelOnly, _ := decodeArg[bool](args, 1)
+		return imp.ParseOrdersJSON(raw, apparelOnly)
+	case "ImportService.ParseProductURL":
+		raw, err := decodeArg[string](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		return imp.ParseProductURL(ctx, raw)
+	case "ImportService.CommitBatch":
+		req, err := decodeArg[model.ImportBatchRequest](args, 0)
+		if err != nil {
+			return nil, err
+		}
+		return imp.CommitBatch(ctx, req)
 	default:
 		return nil, http.ErrNotSupported
 	}

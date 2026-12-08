@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"runtime"
 	"strings"
 
@@ -13,10 +14,13 @@ import (
 
 const secretAIAPIKey = "ai-api-key"
 
-// WardrobeService manages garments, footwear, photo uploads, and demo catalog actions.
+// WardrobeService manages garments, footwear, photo uploads, AI tagging, cutout, and demo catalog actions.
 type WardrobeService struct {
-	Store  *store.Store
-	Picker ImagePicker
+	Store   *store.Store
+	Picker  ImagePicker
+	Engine  *ai.Engine
+	Secrets SecretStore
+	Cutout  CutoutProvider
 }
 
 // ListItems returns wardrobe items matching the given filter.
@@ -86,6 +90,25 @@ func (s *WardrobeService) LoadDemoWardrobe() ([]model.GarmentItem, error) {
 // ClearDemoWardrobe removes only demo items while keeping user-uploaded garments intact.
 func (s *WardrobeService) ClearDemoWardrobe() error {
 	return s.Store.ClearDemoWardrobe()
+}
+
+// CutoutImage removes the background from an already uploaded garment image using macOS Vision.
+func (s *WardrobeService) CutoutImage(imagePath string) (model.UploadedMedia, error) {
+	return runCutoutOnStoredImage(s.Store, s.Cutout, imagePath)
+}
+
+// AnalyzeImage invokes the configured vision AI model to automatically infer garment metadata from an uploaded photo.
+func (s *WardrobeService) AnalyzeImage(ctx context.Context, imagePath string, hintTitle string) (model.GarmentAnalysisResult, error) {
+	if s.Engine == nil {
+		return model.GarmentAnalysisResult{}, errors.New("AI 引擎尚未初始化")
+	}
+	cfg := s.Store.GetAIConfig()
+	var apiKey string
+	if s.Secrets != nil {
+		apiKey, _ = s.Secrets.Get(secretAIAPIKey)
+	}
+	fullPath := filepath.Join(s.Store.MediaDir(), filepath.FromSlash(imagePath))
+	return s.Engine.AnalyzeGarmentImage(ctx, fullPath, hintTitle, cfg, apiKey)
 }
 
 // ProfileService manages the personal body measurements profile and mannequin / reference models.
@@ -189,6 +212,7 @@ type SettingsService struct {
 	Store   *store.Store
 	Engine  *ai.Engine
 	Secrets SecretStore
+	Cutout  CutoutProvider
 	AppName string
 	Version string
 }
@@ -256,10 +280,48 @@ func (s *SettingsService) TestAIConnection(ctx context.Context, in model.AIConfi
 	return s.Engine.TestConnection(ctx, cfg, apiKey)
 }
 
+// DiscoverLocalAI scans for local Magpie, Ollama, LM Studio gateways and known AI environment variables.
+func (s *SettingsService) DiscoverLocalAI(ctx context.Context) []model.DiscoveredAIProvider {
+	if s.Engine == nil {
+		return nil
+	}
+	return s.Engine.DiscoverLocalProviders(ctx)
+}
+
+// FetchAIModels queries GET {endpoint}/models using either the provided draft API key or the stored secret.
+func (s *SettingsService) FetchAIModels(ctx context.Context, endpoint string, draftAPIKey string) ([]model.AIModelOption, error) {
+	if s.Engine == nil {
+		return nil, errors.New("AI 引擎尚未初始化")
+	}
+	apiKey := strings.TrimSpace(draftAPIKey)
+	if apiKey == "" {
+		apiKey, _ = s.Secrets.Get(secretAIAPIKey)
+	}
+	return s.Engine.FetchModels(ctx, endpoint, apiKey)
+}
+
+// ApplyEnvProvider imports an allowlisted environment variable API key directly into the OS secret store and saves the config.
+func (s *SettingsService) ApplyEnvProvider(envVar string, providerName string, endpoint string, modelID string, useVision bool) (model.AIConfig, error) {
+	secretVal, ok := ai.ResolveKnownEnvSecret(envVar)
+	if !ok {
+		return model.AIConfig{}, errors.New("未找到该环境变量或不在支持列表中")
+	}
+	return s.SaveAIConfig(model.AIConfigUpdate{
+		Enabled:      true,
+		ProviderName: providerName,
+		Endpoint:     endpoint,
+		Model:        modelID,
+		UseVision:    useVision,
+		Temperature:  0.7,
+		APIKey:       secretVal,
+	})
+}
+
 // GetAppStatus returns runtime metadata and local wardrobe counts.
 func (s *SettingsService) GetAppStatus() model.AppStatus {
 	items, demoItems, mannequins, outfits := s.Store.Counts()
 	cfg := s.GetAIConfig()
+	cutoutReady := s.Cutout != nil && s.Cutout.Supported()
 	return model.AppStatus{
 		AppName:        s.AppName,
 		Version:        s.Version,
@@ -271,6 +333,7 @@ func (s *SettingsService) GetAppStatus() model.AppStatus {
 		MannequinCount: mannequins,
 		SavedLookCount: outfits,
 		AIReady:        cfg.Enabled && cfg.Endpoint != "" && cfg.Model != "" && (cfg.HasAPIKey || strings.Contains(cfg.Endpoint, "localhost") || strings.Contains(cfg.Endpoint, "127.0.0.1")),
+		CutoutReady:    cutoutReady,
 	}
 }
 

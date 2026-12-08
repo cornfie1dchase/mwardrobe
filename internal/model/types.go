@@ -289,14 +289,97 @@ type ConnectionTestResult struct {
 
 // AppStatus summarizes runtime and wardrobe metrics for the dashboard and settings view.
 type AppStatus struct {
-	AppName         string `json:"appName"`
-	Version         string `json:"version"`
-	Platform        string `json:"platform"`
-	Arch            string `json:"arch"`
-	DataDir         string `json:"dataDir"`
-	ItemCount       int    `json:"itemCount"`
-	DemoItemCount   int    `json:"demoItemCount"`
-	MannequinCount  int    `json:"mannequinCount"`
-	SavedLookCount  int    `json:"savedLookCount"`
-	AIReady         bool   `json:"aiReady"`
+	AppName        string `json:"appName"`
+	Version        string `json:"version"`
+	Platform       string `json:"platform"`
+	Arch           string `json:"arch"`
+	DataDir        string `json:"dataDir"`
+	ItemCount      int    `json:"itemCount"`
+	DemoItemCount  int    `json:"demoItemCount"`
+	MannequinCount int    `json:"mannequinCount"`
+	SavedLookCount int    `json:"savedLookCount"`
+	AIReady        bool   `json:"aiReady"`
+	CutoutReady    bool   `json:"cutoutReady"`
+}
+
+// AIModelOption describes a model returned by a provider's /models endpoint.
+type AIModelOption struct {
+	ID             string `json:"id"`
+	Label          string `json:"label"`
+	OwnedBy        string `json:"ownedBy,omitempty"`
+	SupportsVision bool   `json:"supportsVision"`
+}
+
+// DiscoveredAIProvider represents a local AI gateway, runtime, or environment variable detected on this machine.
+type DiscoveredAIProvider struct {
+	ID              string          `json:"id"`
+	Kind            string          `json:"kind"` // magpie | ollama | lmstudio | env
+	Name            string          `json:"name"`
+	Description     string          `json:"description"`
+	Endpoint        string          `json:"endpoint"`
+	RequiresKey     bool            `json:"requiresKey"`
+	EnvVar          string          `json:"envVar,omitempty"`
+	KeyMasked       string          `json:"keyMasked,omitempty"`
+	RecommendedModel string         `json:"recommendedModel,omitempty"`
+	UseVision       bool            `json:"useVision"`
+	Version         string          `json:"version,omitempty"`
+	Models          []AIModelOption `json:"models,omitempty"`
+}
+
+// GarmentAnalysisResult holds AI-inferred metadata for an uploaded garment image.
+type GarmentAnalysisResult struct {
+	Name        string          `json:"name"`
+	Category    GarmentCategory `json:"category"`
+	SubCategory string          `json:"subCategory"`
+	ColorName   string          `json:"colorName,omitempty"`
+	Seasons     []Season        `json:"seasons"`
+	Styles      []string        `json:"styles"`
+	Brand       string          `json:"brand,omitempty"`
+	FitNote     string          `json:"fitNote,omitempty"`
+	ModelName   string          `json:"modelName,omitempty"`
+}
+
+// ImportCandidate represents a parsed clothing/footwear item ready for user review before saving to the wardrobe.
+type ImportCandidate struct {
+	ID                 string          `json:"id"`
+	Source             string          `json:"source"` // taobao_window | taobao_json | product_url | batch_image
+	SourceURL          string          `json:"sourceUrl,omitempty"`
+	OrderID            string          `json:"orderId,omitempty"`
+	OrderDate          string          `json:"orderDate,omitempty"`
+	Name               string          `json:"name"`
+	RawTitle           string          `json:"rawTitle,omitempty"`
+	Category           GarmentCategory `json:"category"`
+	SubCategory        string          `json:"subCategory"`
+	ImageURL           string          `json:"imageUrl"`
+	ImagePath          string          `json:"imagePath,omitempty"`
+	CandidateImageURLs []string        `json:"candidateImageUrls,omitempty"`
+	ColorHex           string          `json:"colorHex,omitempty"`
+	ColorName          string          `json:"colorName,omitempty"`
+	Seasons            []Season        `json:"seasons"`
+	Styles             []string        `json:"styles"`
+	Size               string          `json:"size,omitempty"`
+	Brand              string          `json:"brand,omitempty"`
+	FitNote            string          `json:"fitNote,omitempty"`
+	IsApparel          bool            `json:"isApparel"`
+	Selected           bool            `json:"selected"`
+}
+
+// ImportBatchRequest saves multiple reviewed import candidates into the wardrobe.
+type ImportBatchRequest struct {
+	Items      []ImportCandidate `json:"items"`
+	AutoCutout bool              `json:"autoCutout,omitempty"`
+}
+
+// ImportBatchResult reports the outcome of a batch import.
+type ImportBatchResult struct {
+	Created []GarmentItem `json:"created"`
+	Failed  []string      `json:"failed,omitempty"`
+}
+
+// TaobaoWindowState describes the current state of the embedded Taobao order login window.
+type TaobaoWindowState struct {
+	Supported bool   `json:"supported"`
+	Open      bool   `json:"open"`
+	URL       string `json:"url,omitempty"`
+	Message   string `json:"message,omitempty"`
 }

@@ -1,19 +1,26 @@
 import { isMyGo } from "mygo-runtime";
 import {
+  ImportService as MyGoImportService,
   OutfitService as MyGoOutfitService,
   ProfileService as MyGoProfileService,
   SettingsService as MyGoSettingsService,
   WardrobeService as MyGoWardrobeService,
   type AIConfig,
   type AIConfigUpdate,
+  type AIModelOption,
   type AppStatus,
   type BodyProfile,
   type BodyShape,
   type ConnectionTestResult,
+  type DiscoveredAIProvider,
+  type GarmentAnalysisResult,
   type GarmentFilter,
   type GarmentInput,
   type GarmentItem,
   type GenderPresentation,
+  type ImportBatchRequest,
+  type ImportBatchResult,
+  type ImportCandidate,
   type MannequinAngle,
   type MannequinKind,
   type MannequinModel,
@@ -21,20 +28,27 @@ import {
   type OutfitGenerateRequest,
   type OutfitGenerateResult,
   type OutfitPlan,
+  type TaobaoWindowState,
   type UploadedMedia,
 } from "../mygo";
 
 export type {
   AIConfig,
   AIConfigUpdate,
+  AIModelOption,
   AppStatus,
   BodyProfile,
   BodyShape,
   ConnectionTestResult,
+  DiscoveredAIProvider,
+  GarmentAnalysisResult,
   GarmentFilter,
   GarmentInput,
   GarmentItem,
   GenderPresentation,
+  ImportBatchRequest,
+  ImportBatchResult,
+  ImportCandidate,
   MannequinAngle,
   MannequinKind,
   MannequinModel,
@@ -42,6 +56,7 @@ export type {
   OutfitGenerateRequest,
   OutfitGenerateResult,
   OutfitPlan,
+  TaobaoWindowState,
   UploadedMedia,
 };
 
@@ -81,10 +96,41 @@ export const wardrobeApi = {
     isMyGo() ? MyGoWardrobeService.importImagePath(filePath) : Promise.reject(new Error("仅桌面客户端支持路径导入")),
   pickImage: (): Promise<UploadedMedia> =>
     isMyGo() ? MyGoWardrobeService.pickImage() : Promise.reject(new Error("浏览器预览请直接点击上传图片")),
+  cutoutImage: (imagePath: string): Promise<UploadedMedia> =>
+    isMyGo() ? MyGoWardrobeService.cutoutImage(imagePath) : previewRPC("WardrobeService.CutoutImage", imagePath),
+  analyzeImage: (imagePath: string, hintTitle = ""): Promise<GarmentAnalysisResult> =>
+    isMyGo()
+      ? MyGoWardrobeService.analyzeImage(imagePath, hintTitle)
+      : previewRPC("WardrobeService.AnalyzeImage", imagePath, hintTitle),
   loadDemoWardrobe: (): Promise<GarmentItem[]> =>
     isMyGo() ? MyGoWardrobeService.loadDemoWardrobe() : previewRPC("WardrobeService.LoadDemoWardrobe"),
   clearDemoWardrobe: (): Promise<void> =>
     isMyGo() ? MyGoWardrobeService.clearDemoWardrobe() : previewRPC("WardrobeService.ClearDemoWardrobe"),
+};
+
+export const importApi = {
+  getTaobaoBookmarklet: (): Promise<string> =>
+    isMyGo() ? MyGoImportService.getTaobaoBookmarklet() : previewRPC("ImportService.GetTaobaoBookmarklet"),
+  openTaobaoWindow: (): Promise<TaobaoWindowState> =>
+    isMyGo() ? MyGoImportService.openTaobaoWindow() : previewRPC("ImportService.OpenTaobaoWindow"),
+  closeTaobaoWindow: (): Promise<TaobaoWindowState> =>
+    isMyGo() ? MyGoImportService.closeTaobaoWindow() : previewRPC("ImportService.CloseTaobaoWindow"),
+  getTaobaoWindowState: (): Promise<TaobaoWindowState> =>
+    isMyGo() ? MyGoImportService.getTaobaoWindowState() : previewRPC("ImportService.GetTaobaoWindowState"),
+  extractTaobaoWindowOrders: (apparelOnly: boolean): Promise<ImportCandidate[]> =>
+    isMyGo()
+      ? MyGoImportService.extractTaobaoWindowOrders(apparelOnly)
+      : previewRPC("ImportService.ExtractTaobaoWindowOrders", apparelOnly),
+  parseOrdersJSON: (rawJSON: string, apparelOnly: boolean): Promise<ImportCandidate[]> =>
+    isMyGo()
+      ? MyGoImportService.parseOrdersJSON(rawJSON, apparelOnly)
+      : previewRPC("ImportService.ParseOrdersJSON", rawJSON, apparelOnly),
+  parseProductURL: (rawInput: string): Promise<ImportCandidate> =>
+    isMyGo()
+      ? MyGoImportService.parseProductURL(rawInput)
+      : previewRPC("ImportService.ParseProductURL", rawInput),
+  commitBatch: (req: ImportBatchRequest): Promise<ImportBatchResult> =>
+    isMyGo() ? MyGoImportService.commitBatch(req) : previewRPC("ImportService.CommitBatch", req),
 };
 
 export const profileApi = {
@@ -134,6 +180,22 @@ export const settingsApi = {
     isMyGo() ? MyGoSettingsService.saveAIConfig(input) : previewRPC("SettingsService.SaveAIConfig", input),
   testAIConnection: (input: AIConfigUpdate): Promise<ConnectionTestResult> =>
     isMyGo() ? MyGoSettingsService.testAIConnection(input) : previewRPC("SettingsService.TestAIConnection", input),
+  discoverLocalAI: (): Promise<DiscoveredAIProvider[]> =>
+    isMyGo() ? MyGoSettingsService.discoverLocalAI() : previewRPC("SettingsService.DiscoverLocalAI"),
+  fetchAIModels: (endpoint: string, draftApiKey = ""): Promise<AIModelOption[]> =>
+    isMyGo()
+      ? MyGoSettingsService.fetchAIModels(endpoint, draftApiKey)
+      : previewRPC("SettingsService.FetchAIModels", endpoint, draftApiKey),
+  applyEnvProvider: (
+    envVar: string,
+    providerName: string,
+    endpoint: string,
+    modelID: string,
+    useVision: boolean,
+  ): Promise<AIConfig> =>
+    isMyGo()
+      ? MyGoSettingsService.applyEnvProvider(envVar, providerName, endpoint, modelID, useVision)
+      : previewRPC("SettingsService.ApplyEnvProvider", envVar, providerName, endpoint, modelID, useVision),
   getAppStatus: (): Promise<AppStatus> =>
     isMyGo() ? MyGoSettingsService.getAppStatus() : previewRPC("SettingsService.GetAppStatus"),
   exportBackupJSON: (): Promise<string> =>

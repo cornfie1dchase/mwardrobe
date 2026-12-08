@@ -7,12 +7,15 @@ import {
   type GarmentItem,
 } from "../lib/bridge";
 import { CATEGORY_MAP, GARMENT_CATEGORIES, SEASONS, STYLE_TAGS } from "../lib/constants";
-import { IconClose, IconUpload } from "./Icons";
+import { IconClose, IconSparkle, IconUpload } from "./Icons";
 
 interface UploadModalProps {
   open: boolean;
   editingItem: GarmentItem | null;
   defaultCategory?: string;
+  initialFile?: File | null;
+  aiReady?: boolean;
+  cutoutReady?: boolean;
   onClose: () => void;
   onSaved: (item: GarmentItem) => void;
 }
@@ -21,6 +24,9 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   open,
   editingItem,
   defaultCategory,
+  initialFile,
+  aiReady = false,
+  cutoutReady = false,
   onClose,
   onSaved,
 }) => {
@@ -40,6 +46,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   const [favorite, setFavorite] = useState(false);
 
   const [uploading, setUploading] = useState(false);
+  const [cutting, setCutting] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
@@ -76,8 +84,11 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       setBrand("");
       setFitNote("");
       setFavorite(false);
+      if (initialFile) {
+        void handleFile(initialFile);
+      }
     }
-  }, [open, editingItem, defaultCategory]);
+  }, [open, editingItem, defaultCategory, initialFile]);
 
   if (!open) return null;
 
@@ -121,6 +132,43 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       setError(err instanceof Error ? err.message : "选择图片失败");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleCutout = async () => {
+    if (!imagePath) return;
+    setError("");
+    setCutting(true);
+    try {
+      const cut = await wardrobeApi.cutoutImage(imagePath);
+      if (cut.imagePath) {
+        applyUploaded(cut);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "离线抠图失败");
+    } finally {
+      setCutting(false);
+    }
+  };
+
+  const handleAnalyze = async () => {
+    if (!imagePath) return;
+    setError("");
+    setAnalyzing(true);
+    try {
+      const res = await wardrobeApi.analyzeImage(imagePath, name);
+      if (res.name) setName(res.name);
+      if (res.category) setCategory(res.category);
+      if (res.subCategory) setSubCategory(res.subCategory);
+      if (res.colorName) setColorName(res.colorName);
+      if (res.seasons && res.seasons.length > 0) setSeasons(res.seasons);
+      if (res.styles && res.styles.length > 0) setStyles(res.styles);
+      if (res.brand) setBrand(res.brand);
+      if (res.fitNote) setFitNote(res.fitNote);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "AI 识图打标失败");
+    } finally {
+      setAnalyzing(false);
     }
   };
 
@@ -258,6 +306,32 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                   </button>
                 )}
               </div>
+
+              {imagePath && (
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ flex: 1 }}
+                    disabled={cutting || !cutoutReady}
+                    title={cutoutReady ? "使用 macOS 原生 Vision 离线去除背景" : "需 macOS 14+ 桌面客户端支持"}
+                    onClick={() => void handleCutout()}
+                  >
+                    {cutting ? "抠图中..." : "一键去背景"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ flex: 1 }}
+                    disabled={analyzing || !aiReady}
+                    title={aiReady ? "调用已配置的多模态 AI 自动识别分类、名称与风格" : "请先在设置页接入 AI 模型"}
+                    onClick={() => void handleAnalyze()}
+                  >
+                    <IconSparkle size={13} />
+                    {analyzing ? "AI 识别中..." : "AI 自动打标"}
+                  </button>
+                </div>
+              )}
 
               <div
                 style={{

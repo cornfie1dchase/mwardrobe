@@ -27,6 +27,13 @@ export interface AIConfigUpdate {
   clearApiKey?: boolean;
 }
 
+export interface AIModelOption {
+  id: string;
+  label: string;
+  ownedBy?: string;
+  supportsVision: boolean;
+}
+
 export interface AnchorPoint {
   x: number;
   y: number;
@@ -43,6 +50,7 @@ export interface AppStatus {
   mannequinCount: number;
   savedLookCount: number;
   aiReady: boolean;
+  cutoutReady: boolean;
 }
 
 export interface BodyProfile {
@@ -73,7 +81,34 @@ export interface ConnectionTestResult {
   model?: string;
 }
 
+export interface DiscoveredAIProvider {
+  id: string;
+  kind: string;
+  name: string;
+  description: string;
+  endpoint: string;
+  requiresKey: boolean;
+  envVar?: string;
+  keyMasked?: string;
+  recommendedModel?: string;
+  useVision: boolean;
+  version?: string;
+  models?: AIModelOption[];
+}
+
 export type EngineSource = string;
+
+export interface GarmentAnalysisResult {
+  name: string;
+  category: GarmentCategory;
+  subCategory: string;
+  colorName?: string;
+  seasons: Season[];
+  styles: string[];
+  brand?: string;
+  fitNote?: string;
+  modelName?: string;
+}
 
 export type GarmentCategory = string;
 
@@ -122,6 +157,40 @@ export interface GarmentItem {
 }
 
 export type GenderPresentation = string;
+
+export interface ImportBatchRequest {
+  items: ImportCandidate[];
+  autoCutout?: boolean;
+}
+
+export interface ImportBatchResult {
+  created: GarmentItem[];
+  failed?: string[];
+}
+
+export interface ImportCandidate {
+  id: string;
+  source: string;
+  sourceUrl?: string;
+  orderId?: string;
+  orderDate?: string;
+  name: string;
+  rawTitle?: string;
+  category: GarmentCategory;
+  subCategory: string;
+  imageUrl: string;
+  imagePath?: string;
+  candidateImageUrls?: string[];
+  colorHex?: string;
+  colorName?: string;
+  seasons: Season[];
+  styles: string[];
+  size?: string;
+  brand?: string;
+  fitNote?: string;
+  isApparel: boolean;
+  selected: boolean;
+}
 
 export interface MannequinAngle {
   key: string;
@@ -211,6 +280,13 @@ export type Season = string;
 
 export type SkinTone = string;
 
+export interface TaobaoWindowState {
+  supported: boolean;
+  open: boolean;
+  url?: string;
+  message?: string;
+}
+
 export type TemperatureRange = string;
 
 export interface UploadedMedia {
@@ -224,12 +300,16 @@ export interface UploadedMedia {
 
 // ---- Services ----
 
-/** WardrobeService manages garments, footwear, photo uploads, and demo catalog actions. */
+/** WardrobeService manages garments, footwear, photo uploads, AI tagging, cutout, and demo catalog actions. */
 export const WardrobeService = {
+  /** AnalyzeImage invokes the configured vision AI model to automatically infer garment metadata from an uploaded photo. */
+  analyzeImage: bind<[string, string], GarmentAnalysisResult>("WardrobeService.AnalyzeImage", (imagePath: string, hintTitle: string) => [imagePath, hintTitle]),
   /** ClearDemoWardrobe removes only demo items while keeping user-uploaded garments intact. */
   clearDemoWardrobe: bind<[], void>("WardrobeService.ClearDemoWardrobe", () => []),
   /** CreateItem saves a new garment or shoe record. */
   createItem: bind<[GarmentInput], GarmentItem>("WardrobeService.CreateItem", (in_: GarmentInput) => [in_]),
+  /** CutoutImage removes the background from an already uploaded garment image using macOS Vision. */
+  cutoutImage: bind<[string], UploadedMedia>("WardrobeService.CutoutImage", (imagePath: string) => [imagePath]),
   /** DeleteItem deletes a wardrobe item by ID. */
   deleteItem: bind<[string], void>("WardrobeService.DeleteItem", (id: string) => [id]),
   /** GetItem fetches one wardrobe item by ID. */
@@ -282,10 +362,42 @@ export const OutfitService = {
   toggleFavorite: bind<[string], OutfitPlan>("OutfitService.ToggleFavorite", (id: string) => [id]),
 } as const;
 
+/**
+ * ImportService handles multi-channel quick garment importing:
+ * Taobao embedded login window, bookmarklet/JSON order import, product URL parsing, and batch saving.
+ */
+export const ImportService = {
+  /** CloseTaobaoWindow closes the embedded Taobao window. */
+  closeTaobaoWindow: bind<[], TaobaoWindowState>("ImportService.CloseTaobaoWindow", () => []),
+  /**
+   * CommitBatch saves reviewed import candidates to the local wardrobe, downloading remote images
+   * and optionally running macOS Vision background removal on each image.
+   */
+  commitBatch: bind<[ImportBatchRequest], ImportBatchResult>("ImportService.CommitBatch", (req: ImportBatchRequest) => [req]),
+  /** ExtractTaobaoWindowOrders reads visible bought items from the embedded Taobao login window. */
+  extractTaobaoWindowOrders: bind<[boolean], ImportCandidate[]>("ImportService.ExtractTaobaoWindowOrders", (apparelOnly: boolean) => [apparelOnly]),
+  /** GetTaobaoBookmarklet returns the copyable browser console / bookmarklet script for exporting orders JSON. */
+  getTaobaoBookmarklet: bind<[], string>("ImportService.GetTaobaoBookmarklet", () => []),
+  /** GetTaobaoWindowState reports whether the embedded Taobao window is available and open. */
+  getTaobaoWindowState: bind<[], TaobaoWindowState>("ImportService.GetTaobaoWindowState", () => []),
+  /** OpenTaobaoWindow opens the embedded Taobao login & orders window in desktop mode. */
+  openTaobaoWindow: bind<[], TaobaoWindowState>("ImportService.OpenTaobaoWindow", () => []),
+  /** ParseOrdersJSON parses exported Taobao / e-commerce order JSON into apparel candidates. */
+  parseOrdersJSON: bind<[string, boolean], ImportCandidate[]>("ImportService.ParseOrdersJSON", (rawJSON: string, apparelOnly: boolean) => [rawJSON, apparelOnly]),
+  /** ParseProductURL parses a single product link or share text and returns a reviewable candidate with candidate images. */
+  parseProductURL: bind<[string], ImportCandidate>("ImportService.ParseProductURL", (rawInput: string) => [rawInput]),
+} as const;
+
 /** SettingsService manages AI provider settings, keychain credentials, and application diagnostics. */
 export const SettingsService = {
+  /** ApplyEnvProvider imports an allowlisted environment variable API key directly into the OS secret store and saves the config. */
+  applyEnvProvider: bind<[string, string, string, string, boolean], AIConfig>("SettingsService.ApplyEnvProvider", (envVar: string, providerName: string, endpoint: string, modelID: string, useVision: boolean) => [envVar, providerName, endpoint, modelID, useVision]),
+  /** DiscoverLocalAI scans for local Magpie, Ollama, LM Studio gateways and known AI environment variables. */
+  discoverLocalAI: bind<[], DiscoveredAIProvider[]>("SettingsService.DiscoverLocalAI", () => []),
   /** ExportBackupJSON returns a JSON export of all non-secret wardrobe data. */
   exportBackupJSON: bind<[], string>("SettingsService.ExportBackupJSON", () => []),
+  /** FetchAIModels queries GET {endpoint}/models using either the provided draft API key or the stored secret. */
+  fetchAIModels: bind<[string, string], AIModelOption[]>("SettingsService.FetchAIModels", (endpoint: string, draftAPIKey: string) => [endpoint, draftAPIKey]),
   /** GetAIConfig returns the current AI configuration with a masked API key status. */
   getAIConfig: bind<[], AIConfig>("SettingsService.GetAIConfig", () => []),
   /** GetAppStatus returns runtime metadata and local wardrobe counts. */

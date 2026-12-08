@@ -254,6 +254,8 @@ export const App: React.FC = () => {
               {tab === "wardrobe" && (
                 <WardrobePage
                   items={items}
+                  aiReady={Boolean(status?.aiReady)}
+                  cutoutReady={Boolean(status?.cutoutReady)}
                   onRefresh={refreshAll}
                   onStartStudioWithItem={(itemId) => {
                     setPendingLockedIds([itemId]);
