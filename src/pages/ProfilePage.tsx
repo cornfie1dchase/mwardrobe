@@ -330,14 +330,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <button
                     key={shape.id}
                     type="button"
+                    className={`option-tile${active ? " active" : ""}`}
                     onClick={() => setDraft({ ...draft, bodyShape: shape.id })}
-                    style={{
-                      textAlign: "left",
-                      padding: "9px 11px",
-                      borderRadius: "var(--radius-md)",
-                      border: `1.5px solid ${active ? "var(--accent)" : "var(--border)"}`,
-                      background: active ? "var(--accent-soft)" : "var(--surface-elevated)",
-                    }}
                   >
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{shape.label}</div>
                     <div style={{ fontSize: 11, color: "var(--ink-muted)", marginTop: 2 }}>{shape.desc}</div>
@@ -447,7 +441,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <div className="mannequin-card-img">
                       <img src={previewUrl} alt={m.name} loading="lazy" />
                       <div style={{ position: "absolute", top: 7, left: 7, right: 7, display: "flex", justifyContent: "space-between", gap: 4 }}>
-                        <span className="tag" style={{ background: "rgba(255,255,255,0.92)", color: "#1A1917" }}>
+                        <span className="overlay-tag">
                           {m.poseCode
                             ? `${m.poseCode} · ${m.poseCategory}`
                             : m.isBuiltin

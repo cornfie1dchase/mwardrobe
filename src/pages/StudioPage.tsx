@@ -219,14 +219,8 @@ export const StudioPage: React.FC<StudioPageProps> = ({
                   <button
                     key={t.id}
                     type="button"
+                    className={`option-tile${active ? " active" : ""}`}
                     onClick={() => setTemperatureRange(t.id)}
-                    style={{
-                      padding: "8px 10px",
-                      borderRadius: "var(--radius-md)",
-                      border: `1.5px solid ${active ? "var(--accent)" : "var(--border)"}`,
-                      background: active ? "var(--accent-soft)" : "var(--surface-elevated)",
-                      textAlign: "left",
-                    }}
                   >
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{t.label}</div>
                     <div className="mono" style={{ fontSize: 11, color: "var(--ink-muted)" }}>

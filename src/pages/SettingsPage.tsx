@@ -286,15 +286,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div className="panel-header" style={{ marginBottom: 0 }}>
               <div>
                 <h2 className="panel-title">界面外观</h2>
-                <p className="panel-subtitle">桌面与移动端自动适配系统主题，也可手动锁定画廊浅色或深色模式</p>
+                <p className="panel-subtitle">桌面与移动端自动适配系统主题，也可手动切换浅色或深色外观</p>
               </div>
             </div>
             <div className="chip-row">
               {(
                 [
                   { id: "system", label: "跟随系统" },
-                  { id: "light", label: "暖白画廊（浅色）" },
-                  { id: "dark", label: "曜石工作室（深色）" },
+                  { id: "light", label: "浅色模式" },
+                  { id: "dark", label: "深色模式" },
                 ] as const
               ).map((opt) => (
                 <button

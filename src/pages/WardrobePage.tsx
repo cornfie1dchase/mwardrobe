@@ -245,7 +245,7 @@ export const WardrobePage: React.FC<WardrobePageProps> = ({
               <div className="garment-thumb">
                 <img src={item.imageUrl} alt={item.name} loading="lazy" />
                 <div className="garment-thumb-top">
-                  <span className="tag" style={{ background: "rgba(255,255,255,0.88)", color: "#1A1917" }}>
+                  <span className="overlay-tag">
                     {CATEGORY_MAP[item.category]?.shortLabel ?? item.category}
                   </span>
                   <button

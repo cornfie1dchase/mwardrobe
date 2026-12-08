@@ -13,10 +13,14 @@ import {
 } from "./lib/bridge";
 import {
   IconBody,
+  IconBrandMark,
   IconHanger,
   IconLookbook,
+  IconMonitor,
+  IconMoon,
   IconSettings,
   IconSparkle,
+  IconSun,
 } from "./components/Icons";
 import { WardrobePage } from "./pages/WardrobePage";
 import { StudioPage } from "./pages/StudioPage";
@@ -135,26 +139,34 @@ export const App: React.FC = () => {
       {/* Desktop Sidebar */}
       <aside className="sidebar" aria-label="主导航">
         <div className="sidebar-drag">
-          <div>
-            <p className="brand-title">MWardrobe</p>
-            <div className="brand-sub">Personal Atelier</div>
+          <div className="brand-lockup">
+            <div className="brand-mark" aria-hidden="true">
+              <IconBrandMark size={15} />
+            </div>
+            <div>
+              <p className="brand-title">MWardrobe</p>
+              <div className="brand-sub">Wardrobe Studio</div>
+            </div>
           </div>
         </div>
 
-        <nav className="nav-list">
-          {navItems.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              className={`nav-item${tab === n.id ? " active" : ""}`}
-              onClick={() => setTab(n.id)}
-            >
-              {n.icon}
-              <span>{PAGE_META[n.id].navLabel}</span>
-              {typeof n.badge === "number" && <span className="nav-badge">{n.badge}</span>}
-            </button>
-          ))}
-        </nav>
+        <div>
+          <div className="nav-section-label">Workspace</div>
+          <nav className="nav-list">
+            {navItems.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className={`nav-item${tab === n.id ? " active" : ""}`}
+                onClick={() => setTab(n.id)}
+              >
+                {n.icon}
+                <span>{PAGE_META[n.id].navLabel}</span>
+                {typeof n.badge === "number" && <span className="nav-badge">{n.badge}</span>}
+              </button>
+            ))}
+          </nav>
+        </div>
 
         <div className="sidebar-footer">
           <div className="status-row">
@@ -175,6 +187,35 @@ export const App: React.FC = () => {
             <span>已收录单品</span>
             <span className="mono">{items.length} 件</span>
           </div>
+          <div className="theme-seg" role="group" aria-label="外观主题切换">
+            <button
+              type="button"
+              className={`theme-seg-btn${theme === "system" ? " active" : ""}`}
+              onClick={() => setTheme("system")}
+              title="跟随系统"
+            >
+              <IconMonitor size={12} />
+              <span>自动</span>
+            </button>
+            <button
+              type="button"
+              className={`theme-seg-btn${theme === "light" ? " active" : ""}`}
+              onClick={() => setTheme("light")}
+              title="浅色模式"
+            >
+              <IconSun size={12} />
+              <span>浅色</span>
+            </button>
+            <button
+              type="button"
+              className={`theme-seg-btn${theme === "dark" ? " active" : ""}`}
+              onClick={() => setTheme("dark")}
+              title="深色模式"
+            >
+              <IconMoon size={12} />
+              <span>深色</span>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -183,6 +224,7 @@ export const App: React.FC = () => {
         <header className="main-topbar">
           <div className="main-topbar-title">
             <h1>{meta.title}</h1>
+            <i className="topbar-divider" aria-hidden="true" />
             <span>{meta.subtitle}</span>
           </div>
           <div className="topbar-actions">

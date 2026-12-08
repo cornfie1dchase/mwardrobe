@@ -150,16 +150,7 @@ export const OutfitsPage: React.FC<OutfitsPageProps> = ({
                   key={look.id}
                   type="button"
                   onClick={() => setSelectedId(look.id)}
-                  className="panel"
-                  style={{
-                    padding: "14px 16px",
-                    textAlign: "left",
-                    borderColor: active ? "var(--accent)" : "var(--border)",
-                    boxShadow: active ? "0 0 0 2px var(--accent-soft)" : "var(--shadow-sm)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 8,
-                  }}
+                  className={`outfit-list-card${active ? " active" : ""}`}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <span style={{ fontWeight: 600, fontSize: 14 }}>{look.title}</span>
